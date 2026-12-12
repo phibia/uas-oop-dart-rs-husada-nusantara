@@ -1,0 +1,108 @@
+================================================================================
+SOAL UAS PEMROGRAMAN BERORIENTASI OBJEK (OOP) — BAHASA DART (TINGKAT LANJUT)
+Studi Kasus: Sistem Manajemen Rawat Inap & Billing Medis RS Husada Nusantara
+================================================================================
+
+DESKRIPSI STUDI KASUS & KETENTUAN UMUM
+Rumah Sakit Husada Nusantara mengelola data pasien rawat inap yang tersebar di 
+4 Gedung Bangsal: Bangsal A, Bangsal B, Bangsal C, dan Bangsal D.
+Bangun aplikasi konsol berbasis Object-Oriented Programming (OOP) menggunakan 
+bahasa Dart untuk mencatat registrasi pasien rawat inap (Pasien Umum & Pasien 
+Asuransi/BPJS), menghitung rincian tagihan medis bertingkat (tarif kamar harian, 
+biaya tindakan medis, subsidi asuransi/diskon rawat panjang, serta pajak layanan 
+medis), dan menyajikan audit total pendapatan harian tiap bangsal.
+
+Program WAJIB menerapkan arsitektur 5 file terpisah, validasi keamanan PIN 
+petugas dengan perulangan while, fungsi lokal (menumasukpin, menuutama, 
+menukeluar_selesai), serta 4 koleksi data List per bangsal (daftarbangsalA s.d. 
+daftarbangsalD).
+
+--------------------------------------------------------------------------------
+BAGIAN 1 — ARSITEKTUR MODULAR 5 FILE PROYEK
+--------------------------------------------------------------------------------
+1. pasien.dart (Kelas Induk / Superclass)
+   Menyimpan atribut umum pasien (norekammedis, namapasien, tarifkamarperhari, 
+   lamarawat) dan method cetakpasien().
+
+2. billing_medis.dart (Mixin Perhitungan Tagihan)
+   Menyediakan rumus hitungtotaltagihan(...) dengan logika biaya kamar, biaya 
+   tindakan khusus, potongan diskon/subsidi, dan pajak layanan.
+
+3. pasien_umum.dart (Kelas Anak 1 / Subclass)
+   extends Pasien with BillingMedis; mengenkapsulasi atribut private _biayaobat 
+   dan meng-override cetakpasien().
+
+4. pasien_asuransi.dart (Kelas Anak 2 / Subclass)
+   extends Pasien with BillingMedis; mengenkapsulasi atribut private _nomorkartu 
+   dan meng-override cetakpasien().
+
+5. main.dart (Program Utama / Controller)
+   Mengatur PIN (777), 4 List bangsal (A-D), audit pendapatan bangsal, kalkulator 
+   simulasi billing pasien, dan pemulangan pasien.
+
+--------------------------------------------------------------------------------
+BAGIAN 2 — SPESIFIKASI CLASS, MIXIN BILLING BERTINGKAT, & PILAR OOP
+--------------------------------------------------------------------------------
+A. Kelas Induk — Pasien (pasien.dart)
+   - Atribut Publik : norekammedis (String?), namapasien (String?), 
+                      tarifkamarperhari (double?), lamarawat (int?).
+   - Constructor    : Named parameter constructor ({this.norekammedis, 
+                      this.namapasien, this.tarifkamarperhari, this.lamarawat}).
+   - Method Induk   : void cetakpasien() untuk mencetak info standar pasien.
+
+B. Mixin Perhitungan Billing Medis Bertingkat — BillingMedis (billing_medis.dart)
+   - Signature Method:
+     double hitungtotaltagihan(double tarifkamar, int hari, int jumlahtindakan, bool pakaiasuransi)
+   - Aturan Kalkulasi 4 Tahap (Wajib Berurutan):
+     1. Tahap 1 — Biaya Kamar Dasar:
+        total = tarifkamar * hari
+     2. Tahap 2 — Biaya Tindakan Medis Spesialis (Jika jumlahtindakan > 0):
+        Setiap tindakan dikenakan Rp 350.000/tindakan, dan jika jumlahtindakan > 3, 
+        ditambah biaya alat medis ekstra Rp 200.000:
+        total = total + (jumlahtindakan * 350000) + (jumlahtindakan > 3 ? 200000 : 0)
+     3. Tahap 3 — Diskon Rawat Panjang (Jika hari > 5):
+        Berikan potongan diskon biaya rawat sebesar 10%:
+        total = total * 0.9
+     4. Tahap 4 — Subsidi Asuransi vs Pajak Administrasi:
+        - Jika pakaiasuransi == true  : subsidi 30% -> total = total * 0.7
+        - Jika pakaiasuransi == false : biaya admin 5% -> total = total * 1.05
+
+   Tabel Validasi Skenario Uji:
+   - Pasien Umum Singkat   (500000, 2, 1, false) -> 1.417.500
+   - Pasien Umum Panjang   (500000, 6, 4, false) -> 4.347.000
+   - Pasien Asuransi Panj. (500000, 6, 4, true)  -> 2.898.000
+
+C. Kelas Anak 1 — PasienUmum (pasien_umum.dart)
+   - Deklarasi     : class PasienUmum extends Pasien with BillingMedis
+   - Encapsulation : Private double? _biayaobat dengan getter getbiayaobat dan 
+                     setter setbiayaobat (_biayaobat = inputobat).
+   - Polymorphism  : @override void cetakpasien() memanggil 
+                     hitungtotaltagihan(tarifkamarperhari ?? 0, lamarawat ?? 0, 1, false) 
+                     lalu mencetak detail Pasien Umum beserta biaya obat dan 
+                     estimasi total tagihan.
+
+D. Kelas Anak 2 — PasienAsuransi (pasien_asuransi.dart)
+   - Deklarasi     : class PasienAsuransi extends Pasien with BillingMedis
+   - Encapsulation : Private String? _nomorkartu dengan getter getnomorkartu 
+                     dan setter setnomorkartu (_nomorkartu = inputkartu).
+   - Polymorphism  : @override void cetakpasien() memanggil 
+                     hitungtotaltagihan(tarifkamarperhari ?? 0, lamarawat ?? 0, 1, true) 
+                     lalu mencetak detail Pasien Asuransi beserta nomor kartu 
+                     dan estimasi total tagihan.
+
+--------------------------------------------------------------------------------
+BAGIAN 3 — ALUR LOGIKA PROGRAM UTAMA (main.dart)
+--------------------------------------------------------------------------------
+1. Validasi PIN Petugas:
+   Menggunakan var pin = 777; dan var sistemjalan = false; dengan fungsi lokal 
+   menumasukpin() di dalam loop while(sistemjalan == false).
+2. Koleksi 4 Bangsal:
+   Menyiapkan List<Pasien> daftarbangsalA, daftarbangsalB, daftarbangsalC, 
+   daftarbangsalD.
+3. 5 Menu Utama (menuutama()):
+   - Menu 1 : Registrasi Pasien Rawat Inap per Bangsal (A/B/C/D).
+   - Menu 2 : Lihat Kondisi Pasien & Audit Pendapatan Kamar Bangsal.
+   - Menu 3 : Kalkulator Simulasi Billing Medis (Pasien Umum vs Asuransi).
+   - Menu 4 : Pemulangan / Hapus Data Pasien berdasarkan norekammedis.
+   - Menu 5 : Keluar menggunakan fungsi lokal menukeluar_selesai() (exit(0)).
+================================================================================
